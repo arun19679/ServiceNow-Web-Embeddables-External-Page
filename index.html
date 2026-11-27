@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiceNow Web Embeddables Demo</title>
+
+    <style>
+        /* ==================================================
+           DESIGN TOKENS
+           ================================================== */
+        :root {
+            --brand: #0b2545;
+            --brand-2: #163a6b;
+            --accent: #1f6fd1;
+            --accent-hover: #185cb0;
+            --accent-soft: #e9f1fc;
+            --bg: #f4f6fa;
+            --surface: #ffffff;
+            --border: #e1e6ee;
+            --text: #1a2333;
+            --muted: #5b6880;
+            --success: #1c9a57;
+            --success-soft: #e7f6ee;
+            --warning: #c98200;
+            --warning-soft: #fff5e0;
+            --danger: #cf3a3a;
+            --danger-soft: #fdecec;
+            --radius: 12px;
+            --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 6px 20px rgba(16, 24, 40, .06);
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body { margin: 0; }
+
+        body {
+            font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        a { color: var(--accent); }
+
+        svg { flex-shrink: 0; }
+
+        /* ==================================================
+           HEADER
+           ================================================== */
+        .topbar {
+            background: linear-gradient(90deg, var(--brand), var(--brand-2));
+            color: #fff;
+        }
+
+        .topbar-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #fff;
+            text-decoration: none;
+            margin-right: auto;
+        }
+
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, .14);
+            display: grid;
+            place-items: center;
+        }
+
+        .brand-title { font-weight: 600; font-size: 17px; display: block; }
+        .brand-sub { font-size: 12px; opacity: .75; display: block; }
+
+        .session-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .12);
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #aab4c3;
+        }
+
+        .session-pill[data-state="busy"] .dot { background: #ffb020; }
+        .session-pill[data-state="success"] .dot { background: #34d17f; }
+        .session-pill[data-state="error"] .dot { background: #ff6b6b; }
+
+        /* ==================================================
+           BUTTONS
+           ================================================== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 9px 16px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background .15s, border-color .15s, color .15s;
+        }
+
+        .btn:focus-visible,
+        .tab:focus-visible,
+        .feature:focus-visible,
+        input:focus-visible {
+            outline: 3px solid rgba(31, 111, 209, .35);
+            outline-offset: 2px;
+        }
+
+        .btn:disabled { cursor: not-allowed; opacity: .55; }
+
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+        .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+        .btn-secondary:hover:not(:disabled) { border-color: #c3ccd9; background: #f9fafc; }
+
+        .btn-light { background: #fff; color: var(--brand); }
+        .btn-light:hover:not(:disabled) { background: #eef3fa; }
+
+        .btn-outline-light { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .45); }
+        .btn-outline-light:hover:not(:disabled) { background: rgba(255, 255, 255, .1); }
+
+        .btn-sm { padding: 6px 12px; font-size: 13px; }
+
+        /* ==================================================
+           TABS / NAVIGATION
+           ================================================== */
+        .tabs {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .tabs-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            gap: 2px;
+            overflow-x: auto;
+            scrollbar-width: thin;
+        }
+
+        .tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 16px;
+            color: var(--muted);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+        }
+
+        .tab:hover { color: var(--text); }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .tab .lock-icon { opacity: .55; }
+        body.is-ready .tab .lock-icon { display: none; }
+
+        /* ==================================================
+           STATUS BAR
+           ================================================== */
+        .statusbar {
+            max-width: 1280px;
+            width: 100%;
+            margin: 16px auto 0;
+            padding: 0 24px;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 14px;
+            background: var(--accent-soft);
+            color: #17457f;
+            border: 1px solid #cfe0f7;
+        }
+
+        .status[data-level="success"] { background: var(--success-soft); color: #11653a; border-color: #c4e9d4; }
+        .status[data-level="warning"] { background: var(--warning-soft); color: #845500; border-color: #f4dfae; }
+        .status[data-level="error"] { background: var(--danger-soft); color: #9a2222; border-color: #f5c9c9; }
+
+        /* ==================================================
+           LAYOUT
+           ================================================== */
+        main {
+            flex: 1;
+            max-width: 1280px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px 24px 40px;
+        }
+
+        .view { display: none; }
+
+        .view.active {
+            display: block;
+            animation: fadeIn .2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        .page-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .breadcrumb {
+            font-size: 13px;
+            color: var(--muted);
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .breadcrumb a { color: var(--muted); text-decoration: none; }
+        .breadcrumb a:hover { color: var(--accent); text-decoration: underline; }
+
+        .page-title { margin: 4px 0 0; font-size: 24px; line-height: 1.25; }
+        .page-desc { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-head h2 { margin: 0; font-size: 16px; }
+        .card-body { padding: 20px; }
+
+        .tag-chip {
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12px;
+            color: var(--muted);
+            background: #f1f4f8;
+            border: 1px solid var(--border);
+            padding: 2px 8px;
+            border-radius: 6px;
+            word-break: break-all;
+        }
+
+        /* Components render only after login + registration */
+        .embed-area { display: none; }
+        body.is-ready .embed-area { display: block; }
+        body.is-ready .auth-gate { display: none; }
+        body.is-authenticated .hide-when-auth { display: none !important; }
+        body:not(.is-authenticated) .show-when-auth { display: none !important; }
+
+        .embed-slot { min-height: 120px; }
+
+        /* Charts need a real height to render. */
+        .chart-slot {
+            width: 100%;
+            min-height: 420px;
+        }
+
+        .chart-slot > * {
+            display: block;
+            width: 100%;
+            min-height: 420px;
+        }
+
+        /* ==================================================
+           AUTH GATE
+           ================================================== */
+        .auth-gate {
+            text-align: center;
+            padding: 56px 24px;
+        }
+
+        .gate-icon {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: var(--accent-soft);
+            color: var(--accent);
+            display: grid;
+            place-items: center;
+        }
+
+        .auth-gate h2 { margin: 0 0 6px; font-size: 18px; }
+        .auth-gate p { margin: 0 0 18px; color: var(--muted); }
+
+        /* ==================================================
+           HOME
+           ================================================== */
+        .hero {
+            background: linear-gradient(120deg, var(--brand) 0%, var(--brand-2) 60%, #1f5aa6 100%);
+            color: #fff;
+            border-radius: 16px;
+            padding: 36px 32px;
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 24px;
+            align-items: center;
+            box-shadow: var(--shadow);
+        }
+
+        .hero h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.2; }
+        .hero p { margin: 0 0 20px; opacity: .88; max-width: 620px; }
+        .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .hero-panel {
+            background: rgba(255, 255, 255, .1);
+            border: 1px solid rgba(255, 255, 255, .18);
+            border-radius: 12px;
+            padding: 18px 20px;
+            font-size: 14px;
+        }
+
+        .hero-panel h3 { margin: 0 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; opacity: .8; }
+        .hero-panel ol { margin: 0; padding-left: 20px; }
+        .hero-panel li { margin-bottom: 6px; }
+
+        .section-title { margin: 28px 0 12px; font-size: 18px; }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 16px;
+        }
+
+        .feature {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 20px;
+            text-decoration: none;
+            color: inherit;
+            transition: transform .15s, border-color .15s;
+        }
+
+        .feature:hover { transform: translateY(-2px); border-color: #bcd2f0; }
+
+        .feature-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            display: grid;
+            place-items: center;
+        }
+
+        .feature h3 { margin: 0; font-size: 16px; }
+        .feature p { margin: 0; color: var(--muted); font-size: 14px; flex: 1; }
+        .feature-link { font-size: 13px; font-weight: 600; color: var(--accent); }
+
+        /* ==================================================
+           FORMS
+           ================================================== */
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+
+        .field { display: flex; flex-direction: column; gap: 4px; }
+        .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+        .input {
+            font: inherit;
+            font-size: 14px;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            width: min(340px, 100%);
+            font-family: Consolas, "Courier New", monospace;
+        }
+
+        .input[aria-invalid="true"] { border-color: var(--danger); }
+        .field-error { font-size: 12px; color: var(--danger); min-height: 16px; margin: 0; padding: 0 20px; }
+
+        .inline-form { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+
+        #catalogItemPanel { display: none; }
+
+        /* ==================================================
+           DIAGNOSTICS
+           ================================================== */
+        .diag-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .kv { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .kv th, .kv td { text-align: left; padding: 9px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+        .kv th { color: var(--muted); font-weight: 600; width: 42%; padding-right: 12px; }
+        .kv td { word-break: break-all; }
+        .kv tr:last-child th, .kv tr:last-child td { border-bottom: 0; }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #eef1f5;
+            color: var(--muted);
+        }
+
+        .badge.ok { background: var(--success-soft); color: #11653a; }
+        .badge.no { background: var(--danger-soft); color: #9a2222; }
+
+        .log {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            max-height: 360px;
+            overflow: auto;
+            font-size: 13px;
+        }
+
+        .log li {
+            display: flex;
+            gap: 10px;
+            padding: 7px 0;
+            border-bottom: 1px dashed var(--border);
+        }
+
+        .log time { color: var(--muted); font-family: Consolas, monospace; white-space: nowrap; }
+        .log .lvl-error { color: var(--danger); }
+        .log .lvl-success { color: var(--success); }
+        .log .lvl-warning { color: var(--warning); }
+
+        /* ==================================================
+           FOOTER
+           ================================================== */
+        footer {
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .footer-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* ==================================================
+           RESPONSIVE
+           ================================================== */
+        @media (max-width: 900px) {
+            .hero { grid-template-columns: 1fr; padding: 28px 22px; }
+            .diag-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 600px) {
+            .topbar-inner, .tabs-inner, main, .statusbar, .footer-inner { padding-left: 14px; padding-right: 14px; }
+            .brand-sub { display: none; }
+            .hero h1 { font-size: 24px; }
+            .chart-slot, .chart-slot > * { min-height: 340px; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ==================================================
+         HEADER
+         ================================================== -->
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="#/">
+                <span class="brand-logo" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                    </svg>
+                </span>
+                <span>
+                    <span class="brand-title">Web Embeddables Demo</span>
+                    <span class="brand-sub">ServiceNow components on an external site</span>
+                </span>
+            </a>
+
+            <span id="sessionPill" class="session-pill" data-state="busy" role="status">
+                <span class="dot" aria-hidden="true"></span>
+                <span id="sessionLabel">Initializing</span>
+            </span>
+
+            <button id="loginButton" class="btn btn-light js-login" type="button" disabled>Login</button>
+            <button id="logoutButton" class="btn btn-outline-light" type="button" disabled>Logout</button>
+        </div>
+    </header>
+
+    <!-- ==================================================
+         TABS (HASH ROUTES)
+         ================================================== -->
+    <nav class="tabs" aria-label="Primary">
+        <div class="tabs-inner">
+            <a class="tab" data-tab="home" href="#/">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+                </svg>
+                Overview
+            </a>
+            <a class="tab" data-tab="case-list" href="#/case-list">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+                </svg>
+                Case List
+                <svg class="lock-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2.5" aria-hidden="true">
+                    <rect x="5" y="11" width="14" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+            </a>
+            <a class="tab" data-tab="catalog" href="#/catalog">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0" />
+                </svg>
+                Service Catalog
+                <svg class="lock-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2.5" aria-hidden="true">
+                    <rect x="5" y="11" width="14" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+            </a>
+            <a class="tab" data-tab="data-visualization" href="#/data-visualization">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+                    <path d="M22 12A10 10 0 0 0 12 2v10z" />
+                </svg>
+                Data Visualization
+                <svg class="lock-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2.5" aria-hidden="true">
+                    <rect x="5" y="11" width="14" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+            </a>
+            <a class="tab" data-tab="diagnostics" href="#/diagnostics">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                </svg>
+                Diagnostics
+            </a>
+        </div>
+    </nav>
+
+    <!-- ==================================================
+         STATUS BAR
+         ================================================== -->
+    <div class="statusbar">
+        <p id="status" class="status" data-level="info" aria-live="polite">Initializing...</p>
+    </div>
+
+    <main>
+
+        <!-- ==================================================
+             VIEW: OVERVIEW
+             ================================================== -->
+        <section class="view" data-view="home" aria-labelledby="homeTitle">
+            <div class="hero">
+                <div>
+                    <h1 id="homeTitle">ServiceNow experiences, embedded anywhere</h1>
+                    <p>
+                        This demo site hosts ServiceNow Web Embeddables (Case List, Case View, Catalog Browse,
+                        Catalog Item and Data Visualization) inside an external web page, authenticated with a JWT
+                        issued by the local token service.
+                    </p>
+                    <div class="hero-actions">
+                        <button class="btn btn-light js-login hide-when-auth" type="button" disabled>Login with
+                            ServiceNow</button>
+                        <a class="btn btn-light show-when-auth" href="#/catalog">Open Service Catalog</a>
+                        <a class="btn btn-outline-light" href="#/diagnostics">View diagnostics</a>
+                    </div>
+                </div>
+                <div class="hero-panel">
+                    <h3>Demo flow</h3>
+                    <ol>
+                        <li>Click <strong>Login</strong> to request a JWT from <code>/api/token</code>.</li>
+                        <li>Components register once after login.</li>
+                        <li>Switch tabs freely - routing is hash-based, so the session is never lost.</li>
+                        <li>Open a catalog tile, submit it, then use <strong>View details</strong> or
+                            <strong>Browse services</strong>.</li>
+                        <li>Click a case number in Case List to open its details.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <h2 class="section-title">Embedded components</h2>
+            <div class="feature-grid">
+                <a class="card feature" href="#/case-list">
+                    <span class="feature-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round">
+                            <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+                        </svg>
+                    </span>
+                    <h3>Case List</h3>
+                    <p>Browse cases, newest first. Click a case number to open its details.</p>
+                    <span class="tag-chip">sn-embedx-case-list</span>
+                    <span class="feature-link">Open tab &rarr;</span>
+                </a>
+                <a class="card feature" href="#/catalog">
+                    <span class="feature-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0" />
+                        </svg>
+                    </span>
+                    <h3>Service Catalog</h3>
+                    <p>Browse the Business Catalog by category and open catalog items in-page.</p>
+                    <span class="tag-chip">sn-embedx-catalog-browse</span>
+                    <span class="feature-link">Open tab &rarr;</span>
+                </a>
+                <a class="card feature" href="#/catalog/item/3a32d2e71b94b210890065b3b24bcbaa">
+                    <span class="feature-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6" />
+                        </svg>
+                    </span>
+                    <h3>Catalog Item</h3>
+                    <p>Render a specific catalog item form directly by its sys_id via a deep link.</p>
+                    <span class="tag-chip">sn-embedx-catalog-item-form</span>
+                    <span class="feature-link">Open demo item &rarr;</span>
+                </a>
+                <a class="card feature" href="#/data-visualization">
+                    <span class="feature-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+                            <path d="M22 12A10 10 0 0 0 12 2v10z" />
+                        </svg>
+                    </span>
+                    <h3>Data Visualization</h3>
+                    <p>Donut chart of active cases updated in the last 7 days, grouped by state.</p>
+                    <span class="tag-chip">sn-embedx-visualization-donut</span>
+                    <span class="feature-link">Open tab &rarr;</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- ==================================================
+             VIEW: CASE LIST
+             ================================================== -->
+        <section class="view" data-view="case-list" aria-labelledby="caseListTitle">
+            <div class="page-head">
+                <div>
+                    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="#/">Overview</a><span>/</span><span>Case
+                            List</span></nav>
+                    <h1 id="caseListTitle" class="page-title">Case List</h1>
+                    <p class="page-desc">All cases, most recently updated first. Click a case number to view it.</p>
+                </div>
+                <span class="tag-chip">sn-embedx-case-list</span>
+            </div>
+
+            <div class="card auth-gate">
+                <div class="gate-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <rect x="5" y="11" width="14" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
+                </div>
+                <h2>Sign in to load this component</h2>
+                <p>Authenticate with ServiceNow to render the embedded case list.</p>
+                <button class="btn btn-primary js-login" type="button" disabled>Login with ServiceNow</button>
+            </div>
+
+            <div class="card embed-area">
+                <div class="card-body embed-slot">
+                    <sn-embedx-case-list table="sn_customerservice_case" limit="20" list-title="List of Cases"
+                        query="ORDERBYDESCsys_updated_on" columns="number,short_description,sys_updated_on,state">
+                    </sn-embedx-case-list>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================
+             VIEW: CREATE CASE (no tab; reachable at #/create-case)
+             ================================================== -->
+        <section class="view" data-view="create-case" aria-labelledby="caseCreateTitle">
+            <div class="page-head">
+                <div>
+                    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="#/">Overview</a><span>/</span><span>Create
+                            Case</span></nav>
+                    <h1 id="caseCreateTitle" class="page-title">Create Case</h1>
+                    <p class="page-desc">Raise a new case and receive a reference number on submission.</p>
+                </div>
+                <span class="tag-chip">sn-embedx-case-form</span>
+            </div>
+
+            <div class="card auth-gate">
+                <div class="gate-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <rect x="5" y="11" width="14" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
+                </div>
+                <h2>Sign in to load this component</h2>
+                <p>Authenticate with ServiceNow to render the embedded case form.</p>
+                <button class="btn btn-primary js-login" type="button" disabled>Login with ServiceNow</button>
+            </div>
+
+            <div class="card embed-area">
+                <div class="card-body embed-slot">
+                    <sn-embedx-case-form sys-id="61a63b511bbeded01b84777e0a4bcb30"
+                        confirmation-text="Case submitted successfully!"
+                        confirmation-sub-text="Estimated resolution in 24 hours"
+                        reference-number-label="Reference Number :" primary-button-label="View details"
+                        secondary-button-label="Browse services">
+                    </sn-embedx-case-form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================
+             VIEW: CASE DETAILS (no tab; opened from Case List / View details)
+             ================================================== -->
+        <section class="view" data-view="case-view" aria-labelledby="caseViewTitle">
+            <div class="page-head">
+                <div>
+                    <nav class="breadcrumb" aria-label="Breadcrumb">
+                        <a href="#/">Overview</a><span>/</span>
+                        <a href="#/case-list">Case List</a><span>/</span>
+                        <span>Case Details</span>
+                    </nav>
+                    <h1 id="caseViewTitle" class="page-title">Case Details</h1>
+                    <p id="caseViewDesc" class="page-desc">Open a case by its sys_id.</p>
+                </div>
+                <span class="tag-chip">sn-embedx-case-view</span>
+            </div>
+
+            <div class="card auth-gate">
+                <div class="gate-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <rect x="5" y="11" width="14" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
+                </div>
+                <h2>Sign in to view this case</h2>
+                <p>Authenticate with ServiceNow to render the embedded case view.</p>
+                <button class="btn btn-primary js-login" type="button" disabled>Login with ServiceNow</button>
+            </div>
+
+            <div class="card embed-area">
+                <div class="card-head">
+                    <div class="toolbar">
+                        <a class="btn btn-secondary btn-sm" href="#/case-list">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="M15 18l-6-6 6-6" />
+                            </svg>
+                            Back to Cases
+                        </a>
+                    </div>
+                    <form id="openCaseForm" class="inline-form" novalidate>
+                        <div class="field">
+                            <label for="caseSysIdInput">Open case by sys_id</label>
+                            <input id="caseSysIdInput" class="input" type="text" autocomplete="off"
+                                spellcheck="false" maxlength="32" placeholder="32-character sys_id"
+                                aria-describedby="caseSysIdError">
+                        </div>
+                        <button class="btn btn-primary btn-sm" type="submit">Open case</button>
+                        <button id="openDefaultCaseButton" class="btn btn-secondary btn-sm" type="button">Demo
+                            case</button>
+                    </form>
+                </div>
+                <p id="caseSysIdError" class="field-error" aria-live="polite"></p>
+                <div class="card-body">
+                    <!-- A fresh sn-embedx-case-view element is created here per route. -->
+                    <div id="caseViewHost" class="embed-slot"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================
+             VIEW: SERVICE CATALOG (BROWSE + ITEM)
+             ================================================== -->
+        <section class="view" data-view="catalog" aria-labelledby="catalogTitle">
+            <div class="page-head">
+                <div>
+                    <nav class="breadcrumb" aria-label="Breadcrumb">
+                        <a href="#/">Overview</a><span>/</span>
+                        <a href="#/catalog">Service Catalog</a>
+                        <span id="itemCrumb" hidden>/</span>
+                        <span id="itemCrumbLabel" hidden>Catalog Item</span>
+                    </nav>
+                    <h1 id="catalogTitle" class="page-title">Service Catalog</h1>
+                    <p id="catalogDesc" class="page-desc">Browse the Business Catalog by category.</p>
+                </div>
+                <span id="catalogTagChip" class="tag-chip">sn-embedx-catalog-browse</span>
+            </div>
+
+            <div class="card auth-gate">
+                <div class="gate-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <rect x="5" y="11" width="14" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
+                </div>
+                <h2>Sign in to load the catalog</h2>
+                <p>Authenticate with ServiceNow to browse services and request catalog items.</p>
+                <button class="btn btn-primary js-login" type="button" disabled>Login with ServiceNow</button>
+            </div>
+
+            <div class="embed-area">
+
+                <!-- Catalog Browse -->
+                <div id="catalogBrowsePanel" class="card">
+                    <div class="card-head">
+                        <h2>Browse services</h2>
+                        <form id="openItemForm" class="inline-form" novalidate>
+                            <div class="field">
+                                <label for="itemSysIdInput">Open item by sys_id</label>
+                                <input id="itemSysIdInput" class="input" type="text" autocomplete="off"
+                                    spellcheck="false" maxlength="32" placeholder="32-character sys_id"
+                                    aria-describedby="itemSysIdError">
+                            </div>
+                            <button class="btn btn-primary btn-sm" type="submit">Open item</button>
+                            <button id="openDefaultItemButton" class="btn btn-secondary btn-sm" type="button">Demo
+                                item</button>
+                        </form>
+                    </div>
+                    <p id="itemSysIdError" class="field-error" aria-live="polite"></p>
+                    <div class="card-body embed-slot">
+                        <sn-embedx-catalog-browse selection-type="category" hide-price hide-popular-requests
+                            hide-recent-requests select-catalogs="Business Catalog">
+                        </sn-embedx-catalog-browse>
+                    </div>
+                </div>
+
+                <!-- Catalog Item -->
+                <div id="catalogItemPanel" class="card">
+                    <div class="card-head">
+                        <div class="toolbar">
+                            <button id="backToCatalogButton" class="btn btn-secondary btn-sm" type="button">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <path d="M15 18l-6-6 6-6" />
+                                </svg>
+                                Back to Catalog
+                            </button>
+                        </div>
+                        <span class="tag-chip" id="currentItemChip">sys_id: -</span>
+                    </div>
+                    <div class="card-body">
+                        <!-- A fresh sn-embedx-catalog-item-form element is created here per route. -->
+                        <div id="catalogItemHost" class="embed-slot"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================
+             VIEW: DATA VISUALIZATION
+             ================================================== -->
+        <section class="view" data-view="data-visualization" aria-labelledby="dataVizTitle">
+            <div class="page-head">
+                <div>
+                    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="#/">Overview</a><span>/</span><span>Data
+                            Visualization</span></nav>
+                    <h1 id="dataVizTitle" class="page-title">Data Visualization</h1>
+                    <p class="page-desc">Active cases updated in the last 7 days, grouped by state.</p>
+                </div>
+                <span class="tag-chip">sn-embedx-visualization-donut</span>
+            </div>
+
+            <div class="card auth-gate">
+                <div class="gate-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <rect x="5" y="11" width="14" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
+                </div>
+                <h2>Sign in to load this chart</h2>
+                <p>Authenticate with ServiceNow to render the embedded data visualization.</p>
+                <button class="btn btn-primary js-login" type="button" disabled>Login with ServiceNow</button>
+            </div>
+
+            <div class="card embed-area">
+                <div class="card-head">
+                    <h2>Cases by state</h2>
+                    <button id="reloadChartButton" class="btn btn-secondary btn-sm" type="button">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" />
+                        </svg>
+                        Reload chart
+                    </button>
+                </div>
+                <div class="card-body">
+                    <!-- The donut is cloned from the template below when this tab opens. -->
+                    <div id="donutHost" class="chart-slot"></div>
+                </div>
+            </div>
+
+            <!--
+                Donut configuration (Module: Demo module, Group: Group 1,
+                Instance: Data visualization 1). Template content is inert,
+                so the chart is only created when the tab is visible.
+            -->
+            <template id="donutTemplate">
+                <sn-embedx-visualization-donut
+                    sort-by="value"
+                    data-labels-type="value"
+                    data-sources='[{"allowRealTime":true,"dataCategories":["trend","group","simple"],"filterQuery":"active=true^sys_updated_onONLast 7 days@javascript:gs.beginningOfLast7Days()@javascript:gs.endOfLast7Days()","id":"dGFibGVzbl9jdXN0b21lcnNlcnZpY2VfY2FzZTE3MjU0MjYxODczODc=","isDatabaseView":false,"label":"Case","preferredVisualizations":["d24d53f60350de7a652caf3188a46ed2"],"reportSourceSysId":null,"sourceType":"table","tableOrViewName":"sn_customerservice_case"}]'
+                    metrics='[{"aggregateFunction":"COUNT","axisId":"primary","dataSource":"dGFibGVzbl9jdXN0b21lcnNlcnZpY2VfY2FzZTE3MjU0MjYxODczODc=","id":"ZEdGaWJHVnpibDlqZFhOMGIyMWxjbk5sY25acFkyVmZZMkZ6WlRFM01qVTBNall4T0Rjek9EYz0xNzI1NDI2MTg4NjYx","numberFormat":{"customFormat":false}}]'
+                    group-by='[{"disableRanges":false,"groupBy":[{"dataSource":"dGFibGVzbl9jdXN0b21lcnNlcnZpY2VfY2FzZTE3MjU0MjYxODczODc=","groupByField":"state","isChoice":true,"isPaBucket":false,"isRange":false}],"hideZeroValues":true,"maxNumberOfGroups":"ALL","numberOfGroupsBasedOn":"NO_OF_GROUP_BASED_ON_PER_METRIC","showOthers":false}]'
+                    additional-group-by-config='[{"id":"state","label":"State"},{"id":"account","label":"Account"}]'
+                    truncation-type="end"
+                    show-register
+                    register-position="bottom"
+                    register-orientation="horizontal"
+                    legend-horizontal-alignment="center"
+                    ranges-config='null'
+                    color-config='null'
+                    show-header
+                    header-color='null'
+                    title-color='null'
+                    sort-by-order="desc"
+                    empty-state-illustration="no-data"
+                    empty-state-heading="No data available."
+                    empty-state-heading-level="3"
+                    empty-state-content="There are no scores available for the selected criteria. Contact your admin for more info."
+                    empty-state-alignment="vertical-centered"
+                    number-of-periods="3"
+                    period="M"
+                    user-info='"@context.session.user"'
+                    shared-context='null'
+                    colors='{}'>
+                </sn-embedx-visualization-donut>
+            </template>
+        </section>
+
+        <!-- ==================================================
+             VIEW: DIAGNOSTICS
+             ================================================== -->
+        <section class="view" data-view="diagnostics" aria-labelledby="diagTitle">
+            <div class="page-head">
+                <div>
+                    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="#/">Overview</a><span>/</span><span>Diagnostics</span></nav>
+                    <h1 id="diagTitle" class="page-title">Diagnostics</h1>
+                    <p class="page-desc">Configuration, session state and component registration for this demo.</p>
+                </div>
+            </div>
+
+            <div class="diag-grid">
+                <div class="card">
+                    <div class="card-head">
+                        <h2>Configuration &amp; session</h2>
+                        <button id="refreshDiagButton" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+                    </div>
+                    <div class="card-body">
+                        <table class="kv">
+                            <tbody id="diagTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">
+                        <h2>Activity log</h2>
+                        <button id="clearLogButton" class="btn btn-secondary btn-sm" type="button">Clear</button>
+                    </div>
+                    <div class="card-body">
+                        <ul id="activityLog" class="log"></ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================
+             VIEW: NOT FOUND
+             ================================================== -->
+        <section class="view" data-view="not-found" aria-labelledby="nfTitle">
+            <div class="card auth-gate" style="display:block">
+                <h2 id="nfTitle">Page not found</h2>
+                <p>The route you requested does not exist in this demo.</p>
+                <a class="btn btn-primary" href="#/">Back to Overview</a>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <span>ServiceNow Web Embeddables &middot; Demo site</span>
+            <span id="footerInstance"></span>
+        </div>
+    </footer>
+
+
+    <script type="module">
+
+        import {
+            init,
+            login,
+            logout,
+            getEmbeddables
+        } from 'https://webembeddables-core.ensono.com/uxasset/externals/sn_embeddable_core/index.jsdbx';
+
+
+        /*
+         * ==================================================
+         * CONFIGURATION
+         * ==================================================
+         */
+
+        const CONFIG = {
+            baseURL: 'https://webembeddables-core.ensono.com',
+            theme: 'fad87d2ca304121029a4d1aed31e610f',
+            module: '591800ffc1243610f87714367ed47c6a',
+            tokenEndpoint: '/api/token',
+            pageName: 'ServiceNow Web Embeddables Demo',
+            defaultCatalogItemSysId: '3a32d2e71b94b210890065b3b24bcbaa',
+            defaultCaseSysId: '91775260cf78df50629ab02c4d851cf9'
+        };
+
+        /*
+         * Case View properties (from the generated "Case view 1" snippet).
+         */
+        const CASE_VIEW_CONFIG = {
+            'table': 'sn_customerservice_case',
+            'table-view-for-related-list': '4006fee3d7600200e5982cf65e6103de',
+            'header-configuration-id': '1db45f9118520210f8775b8843daf927',
+            'action-configuration-id': 'b226535518520210f8775b8843daf9fb',
+            'playbook-stage-orientation': 'horizontal',
+            'visible-horizontal-playbook-stages': '5',
+            'playbook-activity-view-mode': 'focused'
+        };
+
+        const CASE_TABLE = 'sn_customerservice_case';
+
+        const CATALOG_ITEM_TAG = 'sn-embedx-catalog-item-form';
+        const CASE_VIEW_TAG = 'sn-embedx-case-view';
+        const DONUT_TAG = 'sn-embedx-visualization-donut';
+
+        const EMBEDDABLE_TAGS = [
+            'sn-embedx-case-list',
+            'sn-embedx-case-form',
+            'sn-embedx-catalog-browse',
+            CATALOG_ITEM_TAG,
+            CASE_VIEW_TAG,
+            DONUT_TAG
+        ];
+
+        const SYS_ID_PATTERN = /^[0-9a-f]{32}$/i;
+
+        const AUTO_LOGIN_KEY = 'snwe.autoLogin';
+
+        const MAX_LOG_ENTRIES = 60;
+
+        /*
+         * Component events. The components cannot navigate inside an
+         * external site ("No current page in dataContext"), so the host
+         * page listens for these events and performs the routing.
+         */
+        const FORM_BUTTON_EVENTS = [
+            'SN_EMBEDX_CATALOG_ITEM_FORM#BUTTON_CLICKED',
+            'SN_EMBEDX_CASE_FORM#BUTTON_CLICKED'
+        ];
+
+        const CATALOG_ITEM_SELECTED_EVENT = 'CATALOG_BROWSE#CATALOG_ITEM_SELECTED';
+
+        const CASE_LIST_LINK_EVENTS = [
+            'LIST_CTRL#REFERENCE_LINK_CLICKED',
+            'LIST_CTRL#CELL_LINK_CLICKED'
+        ];
+
+        const PRIMARY_BUTTON_LABEL = 'View details';
+        const SECONDARY_BUTTON_LABEL = 'Browse services';
+
+        // One user action can dispatch the same event more than once.
+        const DUPLICATE_GUARD_MS = 400;
+
+
+        /*
+         * ==================================================
+         * ROUTES
+         * ==================================================
+         * #/                        -> Overview
+         * #/case-list               -> Case List
+         * #/case/{sys_id}           -> Case Details (no tab; Case List highlighted)
+         * #/create-case             -> Create Case  (no tab)
+         * #/catalog                 -> Catalog Browse
+         * #/catalog/item/{sys_id}   -> Catalog Item
+         * #/data-visualization      -> Data Visualization
+         * #/diagnostics             -> Diagnostics
+         *
+         * Hash routing never reloads the page, so the
+         * Web Embeddables session stays in memory.
+         */
+
+        const ROUTES = {
+            'home': { view: 'home', tab: 'home', title: 'Overview' },
+            'case-list': { view: 'case-list', tab: 'case-list', title: 'Case List' },
+            'create-case': { view: 'create-case', tab: null, title: 'Create Case' },
+            'case-view': { view: 'case-view', tab: 'case-list', title: 'Case Details' },
+            'catalog': { view: 'catalog', tab: 'catalog', title: 'Service Catalog' },
+            'data-visualization': { view: 'data-visualization', tab: 'data-visualization', title: 'Data Visualization' },
+            'diagnostics': { view: 'diagnostics', tab: 'diagnostics', title: 'Diagnostics' }
+        };
+
+        const NOT_FOUND_ROUTE = { view: 'not-found', tab: null, title: 'Page not found' };
+
+
+        /*
+         * ==================================================
+         * ELEMENT REFERENCES
+         * ==================================================
+         */
+
+        const $ = (selector, root = document) => root.querySelector(selector);
+        const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+        const ui = {
+            status: $('#status'),
+            sessionPill: $('#sessionPill'),
+            sessionLabel: $('#sessionLabel'),
+            loginButtons: $$('.js-login'),
+            logoutButton: $('#logoutButton'),
+            caseListElement: $('sn-embedx-case-list'),
+            caseFormElement: $('sn-embedx-case-form'),
+            catalogBrowseElement: $('sn-embedx-catalog-browse'),
+            catalogBrowsePanel: $('#catalogBrowsePanel'),
+            catalogItemPanel: $('#catalogItemPanel'),
+            catalogItemHost: $('#catalogItemHost'),
+            catalogTitle: $('#catalogTitle'),
+            catalogDesc: $('#catalogDesc'),
+            catalogTagChip: $('#catalogTagChip'),
+            itemCrumb: $('#itemCrumb'),
+            itemCrumbLabel: $('#itemCrumbLabel'),
+            currentItemChip: $('#currentItemChip'),
+            backToCatalogButton: $('#backToCatalogButton'),
+            openItemForm: $('#openItemForm'),
+            itemSysIdInput: $('#itemSysIdInput'),
+            itemSysIdError: $('#itemSysIdError'),
+            openDefaultItemButton: $('#openDefaultItemButton'),
+            caseViewHost: $('#caseViewHost'),
+            caseViewDesc: $('#caseViewDesc'),
+            openCaseForm: $('#openCaseForm'),
+            caseSysIdInput: $('#caseSysIdInput'),
+            caseSysIdError: $('#caseSysIdError'),
+            openDefaultCaseButton: $('#openDefaultCaseButton'),
+            donutHost: $('#donutHost'),
+            donutTemplate: $('#donutTemplate'),
+            reloadChartButton: $('#reloadChartButton'),
+            diagTable: $('#diagTable'),
+            activityLog: $('#activityLog'),
+            refreshDiagButton: $('#refreshDiagButton'),
+            clearLogButton: $('#clearLogButton'),
+            footerInstance: $('#footerInstance')
+        };
+
+
+        /*
+         * ==================================================
+         * APPLICATION STATE
+         * ==================================================
+         */
+
+        const state = {
+            initialized: false,
+            initError: null,
+            loginInProgress: false,
+            loggedIn: false,
+            componentsLoaded: false,
+            catalogItemOpening: false,
+            currentItemSysId: null,
+            currentCaseSysId: null,
+            chartCreated: false,
+            lastButtonLabel: '',
+            lastButtonHandledAt: 0,
+            lastTileHandledAt: 0,
+            lastCaseLinkHandledAt: 0,
+            log: []
+        };
+
+
+        /*
+         * ==================================================
+         * HELPERS
+         * ==================================================
+         */
+
+        function safeSessionGet(key) {
+            try { return window.sessionStorage.getItem(key); } catch (e) { return null; }
+        }
+
+        function safeSessionSet(key, value) {
+            try { window.sessionStorage.setItem(key, value); } catch (e) { /* ignore */ }
+        }
+
+        function safeSessionRemove(key) {
+            try { window.sessionStorage.removeItem(key); } catch (e) { /* ignore */ }
+        }
+
+        function errorMessage(error, fallback) {
+            return (error && error.message) ? error.message : fallback;
+        }
+
+        function nextFrames() {
+            return new Promise(function (resolve) {
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(resolve);
+                });
+            });
+        }
+
+        function safeStringify(value) {
+            const seen = new WeakSet();
+
+            try {
+                return JSON.stringify(value || {}, function (key, val) {
+                    if (val instanceof Node) {
+                        return undefined;
+                    }
+                    if (typeof val === 'object' && val !== null) {
+                        if (seen.has(val)) {
+                            return undefined;
+                        }
+                        seen.add(val);
+                    }
+                    return val;
+                });
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function isComponentsReady() {
+            return state.loggedIn && state.componentsLoaded;
+        }
+
+
+        /*
+         * ==================================================
+         * STATUS, SESSION PILL & ACTIVITY LOG
+         * ==================================================
+         */
+
+        function setStatus(message, level = 'info') {
+            ui.status.textContent = message;
+            ui.status.dataset.level = level;
+            addLog(message, level);
+        }
+
+        function setSession(pillState, label) {
+            ui.sessionPill.dataset.state = pillState;
+            ui.sessionLabel.textContent = label;
+        }
+
+        function addLog(message, level) {
+            state.log.unshift({ time: new Date(), message: message, level: level });
+
+            if (state.log.length > MAX_LOG_ENTRIES) {
+                state.log.length = MAX_LOG_ENTRIES;
+            }
+
+            renderLog();
+        }
+
+        function renderLog() {
+            const fragment = document.createDocumentFragment();
+
+            if (state.log.length === 0) {
+                const empty = document.createElement('li');
+                empty.textContent = 'No activity yet.';
+                fragment.appendChild(empty);
+            }
+
+            state.log.forEach(function (entry) {
+                const li = document.createElement('li');
+                const time = document.createElement('time');
+                const text = document.createElement('span');
+
+                time.dateTime = entry.time.toISOString();
+                time.textContent = entry.time.toLocaleTimeString();
+                text.textContent = entry.message;
+                text.className = 'lvl-' + entry.level;
+
+                li.append(time, text);
+                fragment.appendChild(li);
+            });
+
+            ui.activityLog.replaceChildren(fragment);
+        }
+
+
+        /*
+         * ==================================================
+         * AUTH-DEPENDENT UI
+         * ==================================================
+         */
+
+        function updateAuthUI() {
+            const ready = isComponentsReady();
+
+            document.body.classList.toggle('is-authenticated', state.loggedIn);
+            document.body.classList.toggle('is-ready', ready);
+
+            ui.loginButtons.forEach(function (button) {
+                button.disabled =
+                    !state.initialized ||
+                    state.loginInProgress ||
+                    state.loggedIn;
+
+                if (button.id === 'loginButton') {
+                    button.textContent = state.loginInProgress ? 'Signing in...' : 'Login';
+                }
+            });
+
+            ui.logoutButton.disabled = !state.loggedIn;
+
+            if (state.loginInProgress) {
+                setSession('busy', 'Authenticating');
+            } else if (ready) {
+                setSession('success', 'Connected');
+            } else if (state.initError) {
+                setSession('error', 'Unavailable');
+            } else if (state.initialized) {
+                setSession('idle', 'Signed out');
+            } else {
+                setSession('busy', 'Initializing');
+            }
+
+            renderDiagnostics();
+        }
+
+
+        /*
+         * ==================================================
+         * JWT CALLBACK
+         * ==================================================
+         */
+
+        async function getTokenCallBack() {
+
+            const response = await fetch(CONFIG.tokenEndpoint, {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { Accept: 'application/json' }
+            });
+
+            if (!response.ok) {
+                throw new Error('Token endpoint returned HTTP ' + response.status);
+            }
+
+            const data = await response.json();
+
+            if (!data.token || typeof data.token !== 'string') {
+                throw new Error('JWT was not returned by ' + CONFIG.tokenEndpoint);
+            }
+
+            return data.token;
+        }
+
+
+        /*
+         * ==================================================
+         * INITIALIZE WEB EMBEDDABLES
+         * ==================================================
+         */
+
+        async function initializeWebEmbeddables() {
+
+            setStatus('Initializing Web Embeddables...');
+
+            await init({
+                theme: CONFIG.theme,
+                baseURL: CONFIG.baseURL,
+                authCallback: getTokenCallBack,
+                module: CONFIG.module,
+                pageName: CONFIG.pageName
+            });
+
+            state.initialized = true;
+
+            setStatus('Initialized. Click Login to connect to ServiceNow.');
+        }
+
+
+        /*
+         * ==================================================
+         * REGISTER ALL COMPONENT TYPES ONCE
+         * ==================================================
+         */
+
+        async function loadComponents() {
+
+            if (state.componentsLoaded) {
+                return;
+            }
+
+            setStatus('Loading ServiceNow components...');
+
+            /*
+             * Catalog Item, Case View and the Donut are registered here
+             * even though no element exists yet, so they are defined
+             * before the dynamic elements are created.
+             */
+            await getEmbeddables(EMBEDDABLE_TAGS);
+
+            await Promise.all([
+                customElements.whenDefined(CATALOG_ITEM_TAG),
+                customElements.whenDefined(CASE_VIEW_TAG),
+                customElements.whenDefined(DONUT_TAG)
+            ]);
+
+            state.componentsLoaded = true;
+
+            console.log('Registered components:', EMBEDDABLE_TAGS.map(function (tag) {
+                return tag + ': ' + Boolean(customElements.get(tag));
+            }));
+        }
+
+
+        /*
+         * ==================================================
+         * CONFIRMATION BUTTONS (View details / Browse services)
+         * ==================================================
+         */
+
+        /*
+         * Capture-phase click listener: remember the label of the
+         * button clicked inside the component's open shadow DOM.
+         */
+        function captureButtonLabel(event) {
+            for (const node of event.composedPath()) {
+                if (!(node instanceof Element)) {
+                    continue;
+                }
+
+                const tag = node.tagName.toLowerCase();
+
+                if (tag === 'now-button' || tag === 'button') {
+                    state.lastButtonLabel = (
+                        node.getAttribute('label') ||
+                        node.textContent ||
+                        ''
+                    ).trim();
+                    return;
+                }
+            }
+        }
+
+        /*
+         * Find a case sys_id in the event detail, ignoring the
+         * catalog item / record-producer sys_ids themselves.
+         */
+        function findCaseSysId(detail, excludeIds) {
+            const text = safeStringify(detail);
+            const exclude = excludeIds
+                .filter(Boolean)
+                .map(function (id) { return id.toLowerCase(); });
+
+            const ids = (text.match(/[0-9a-f]{32}/gi) || [])
+                .map(function (id) { return id.toLowerCase(); })
+                .filter(function (id) { return exclude.indexOf(id) === -1; });
+
+            return ids.length ? ids[0] : null;
+        }
+
+        function findReferenceNumber(detail) {
+            const match = safeStringify(detail).match(/\b[A-Z]{2,6}\d{6,}\b/);
+            return match ? match[0] : null;
+        }
+
+        function handleFormButton(event) {
+
+            const now = Date.now();
+
+            if (now - state.lastButtonHandledAt < DUPLICATE_GUARD_MS) {
+                return;
+            }
+
+            state.lastButtonHandledAt = now;
+
+            const detail = event.detail || {};
+            const label = state.lastButtonLabel.toLowerCase();
+            const text = safeStringify(detail).toLowerCase();
+
+            state.lastButtonLabel = '';
+
+            console.log('Form button event:', event.type, { label: label, detail: detail });
+
+            const isBrowse =
+                label === SECONDARY_BUTTON_LABEL.toLowerCase() ||
+                (!label && /secondary|browse/.test(text));
+
+            const isViewDetails =
+                label === PRIMARY_BUTTON_LABEL.toLowerCase() ||
+                (!label && /primary|view/.test(text));
+
+            if (isBrowse) {
+                setStatus('Returning to the Service Catalog.', 'success');
+                navigate('/catalog');
+                return;
+            }
+
+            if (isViewDetails) {
+                const reference = findReferenceNumber(detail);
+
+                const caseSysId = findCaseSysId(detail, [
+                    state.currentItemSysId,
+                    ui.caseFormElement ? ui.caseFormElement.getAttribute('sys-id') : null
+                ]);
+
+                if (caseSysId) {
+                    setStatus('Opening ' + (reference || 'case') + '...', 'success');
+                    navigate('/case/' + caseSysId);
+                } else {
+                    setStatus(
+                        'Case sys_id not found in the event' +
+                        (reference ? ' for ' + reference : '') +
+                        '. Showing the case list. Check the console for event details.',
+                        'warning'
+                    );
+                    navigate('/case-list');
+                }
+                return;
+            }
+
+            setStatus('Unrecognised form action. Check the console for event details.', 'warning');
+        }
+
+        function attachFormButtonHandlers(element) {
+            element.addEventListener('click', captureButtonLabel, true);
+
+            FORM_BUTTON_EVENTS.forEach(function (eventName) {
+                element.addEventListener(eventName, handleFormButton);
+            });
+        }
+
+
+        /*
+         * ==================================================
+         * CATALOG BROWSE: TILE SELECTED -> OPEN ITEM IN-PAGE
+         * ==================================================
+         * Fired by Catalog Browse when a tile is clicked:
+         * detail.payload.catalog_item_details.sys_id
+         */
+
+        function handleCatalogItemSelected(event) {
+            const now = Date.now();
+
+            if (now - state.lastTileHandledAt < DUPLICATE_GUARD_MS) {
+                return;
+            }
+
+            const detail = event.detail || {};
+            const payload = detail.payload || detail;
+            const item = payload.catalog_item_details || {};
+            const sysId = String(item.sys_id || '').trim().toLowerCase();
+
+            if (!SYS_ID_PATTERN.test(sysId)) {
+                console.warn('Catalog item selected without a valid sys_id:', detail);
+                setStatus('Selected item has no valid sys_id.', 'warning');
+                return;
+            }
+
+            state.lastTileHandledAt = now;
+
+            console.log('Catalog item selected:', item);
+
+            navigate('/catalog/item/' + sysId);
+        }
+
+
+        /*
+         * ==================================================
+         * CASE LIST: CASE NUMBER CLICKED -> OPEN CASE DETAILS
+         * ==================================================
+         * LIST_CTRL#REFERENCE_LINK_CLICKED: payload.sys_id / payload.table
+         * LIST_CTRL#CELL_LINK_CLICKED:      payload.context.row.key + cell metadata
+         */
+
+        function handleCaseListLink(event) {
+            const now = Date.now();
+
+            if (now - state.lastCaseLinkHandledAt < DUPLICATE_GUARD_MS) {
+                return;
+            }
+
+            const detail = event.detail || {};
+            const payload = detail.payload || detail;
+            const context = payload.context || {};
+            const row = context.row || {};
+
+            const cell = row.cells && context.columnKey ? row.cells[context.columnKey] : null;
+            const cellMeta = cell && cell.metadata ? cell.metadata : {};
+            const openMeta = cellMeta.openRecordMetadata || {};
+
+            const table = String(
+                payload.table ||
+                payload.recordTable ||
+                openMeta.table ||
+                cellMeta.recordClassName ||
+                ''
+            );
+
+            const sysId = String(
+                payload.sys_id ||
+                payload.sysId ||
+                payload.recordId ||
+                openMeta.sysId ||
+                row.key ||
+                ''
+            ).trim().toLowerCase();
+
+            // Only open case records (ignore links to account, contact, etc.).
+            if (table && table !== CASE_TABLE) {
+                return;
+            }
+
+            if (!SYS_ID_PATTERN.test(sysId)) {
+                console.warn('Case link clicked without a valid sys_id:', detail);
+                return;
+            }
+
+            state.lastCaseLinkHandledAt = now;
+
+            console.log('Case selected from list:', sysId);
+
+            navigate('/case/' + sysId);
+        }
+
+
+        /*
+         * ==================================================
+         * CATALOG ITEM
+         * ==================================================
+         */
+
+        function createCatalogItemElement(itemSysId) {
+
+            ui.catalogItemHost.replaceChildren();
+
+            const element = document.createElement(CATALOG_ITEM_TAG);
+
+            // Set every attribute before appending.
+            element.setAttribute('sys-id', itemSysId);
+            element.setAttribute('confirmation-text', 'Request submitted successfully!');
+            element.setAttribute('confirmation-sub-text', 'Estimated resolution in 24 hours');
+            element.setAttribute('reference-number-label', 'Reference Number :');
+            element.setAttribute('primary-button-label', PRIMARY_BUTTON_LABEL);
+            element.setAttribute('secondary-button-label', SECONDARY_BUTTON_LABEL);
+
+            // Listen before appending so no events are missed.
+            attachFormButtonHandlers(element);
+
+            ui.catalogItemHost.appendChild(element);
+
+            console.log('Catalog Item element created.', {
+                sysId: element.getAttribute('sys-id'),
+                constructor: element.constructor.name
+            });
+
+            return element;
+        }
+
+        function setCatalogHeader(mode, itemSysId) {
+            const isItem = mode === 'item';
+
+            ui.catalogTitle.textContent = isItem ? 'Catalog Item' : 'Service Catalog';
+            ui.catalogDesc.textContent = isItem
+                ? 'Complete the form below to submit your request.'
+                : 'Browse the Business Catalog by category.';
+            ui.catalogTagChip.textContent = isItem ? CATALOG_ITEM_TAG : 'sn-embedx-catalog-browse';
+            ui.itemCrumb.hidden = !isItem;
+            ui.itemCrumbLabel.hidden = !isItem;
+            ui.currentItemChip.textContent = 'sys_id: ' + (isItem && itemSysId ? itemSysId : '-');
+        }
+
+        function showCatalogBrowse() {
+            ui.catalogItemHost.replaceChildren();
+            state.currentItemSysId = null;
+
+            ui.catalogItemPanel.style.display = 'none';
+            ui.catalogBrowsePanel.style.display = 'block';
+
+            setCatalogHeader('browse');
+
+            if (isComponentsReady()) {
+                setStatus('Catalog Browse displayed.', 'success');
+            }
+        }
+
+        async function openCatalogItem(itemSysId) {
+
+            if (state.catalogItemOpening) {
+                return;
+            }
+
+            if (!isComponentsReady()) {
+                setStatus('Please login first.', 'warning');
+                return;
+            }
+
+            if (!SYS_ID_PATTERN.test(itemSysId)) {
+                setStatus('Invalid catalog item sys_id.', 'error');
+                return;
+            }
+
+            // Same item already rendered - just make sure it is visible.
+            if (
+                state.currentItemSysId === itemSysId &&
+                ui.catalogItemHost.firstElementChild
+            ) {
+                ui.catalogBrowsePanel.style.display = 'none';
+                ui.catalogItemPanel.style.display = 'block';
+                setCatalogHeader('item', itemSysId);
+                return;
+            }
+
+            try {
+                state.catalogItemOpening = true;
+
+                setStatus('Opening catalog item...');
+
+                await customElements.whenDefined(CATALOG_ITEM_TAG);
+
+                ui.catalogBrowsePanel.style.display = 'none';
+                ui.catalogItemPanel.style.display = 'block';
+                setCatalogHeader('item', itemSysId);
+
+                const element = createCatalogItemElement(itemSysId);
+
+                await nextFrames();
+
+                if (element.getAttribute('sys-id') !== itemSysId) {
+                    throw new Error('Catalog Item sys-id was not applied.');
+                }
+
+                state.currentItemSysId = itemSysId;
+
+                setStatus('Catalog item loaded: ' + itemSysId, 'success');
+
+            } catch (error) {
+                console.error('Unable to open Catalog Item:', error);
+
+                setStatus('Unable to open Catalog Item: ' + errorMessage(error, 'Unknown error'), 'error');
+
+                navigate('/catalog', true);
+
+            } finally {
+                state.catalogItemOpening = false;
+            }
+        }
+
+        /*
+         * Public hooks: any script can route without a page refresh.
+         */
+        window.openServiceNowCatalogItem = function (itemSysId) {
+            navigate('/catalog/item/' + String(itemSysId || '').trim());
+        };
+
+        window.openServiceNowCase = function (caseSysId) {
+            navigate('/case/' + String(caseSysId || '').trim());
+        };
+
+
+        /*
+         * ==================================================
+         * CASE VIEW
+         * ==================================================
+         */
+
+        async function openCaseView(caseSysId) {
+
+            if (!SYS_ID_PATTERN.test(caseSysId)) {
+                setStatus('Invalid case sys_id.', 'error');
+                navigate('/case-list', true);
+                return;
+            }
+
+            ui.caseViewDesc.textContent = 'Case sys_id: ' + caseSysId;
+
+            if (!isComponentsReady()) {
+                setStatus('Login to view case ' + caseSysId + '.', 'warning');
+                return;
+            }
+
+            // Same case already rendered.
+            if (
+                state.currentCaseSysId === caseSysId &&
+                ui.caseViewHost.firstElementChild
+            ) {
+                return;
+            }
+
+            try {
+                setStatus('Opening case...');
+
+                await customElements.whenDefined(CASE_VIEW_TAG);
+
+                ui.caseViewHost.replaceChildren();
+
+                const element = document.createElement(CASE_VIEW_TAG);
+
+                Object.keys(CASE_VIEW_CONFIG).forEach(function (name) {
+                    element.setAttribute(name, CASE_VIEW_CONFIG[name]);
+                });
+
+                element.setAttribute('sys-id', caseSysId);
+
+                ui.caseViewHost.appendChild(element);
+
+                await nextFrames();
+
+                state.currentCaseSysId = caseSysId;
+
+                setStatus('Case loaded: ' + caseSysId, 'success');
+
+            } catch (error) {
+                console.error('Unable to open Case View:', error);
+
+                setStatus('Unable to open case: ' + errorMessage(error, 'Unknown error'), 'error');
+            }
+        }
+
+
+        /*
+         * ==================================================
+         * DATA VISUALIZATION (DONUT)
+         * ==================================================
+         * The chart is cloned from an inert <template> only when its
+         * tab is visible, so it measures a real width and height.
+         */
+
+        async function showDonutChart(forceReload = false) {
+
+            if (!isComponentsReady()) {
+                setStatus('Login to load the data visualization.', 'warning');
+                return;
+            }
+
+            if (state.chartCreated && !forceReload && ui.donutHost.firstElementChild) {
+                return;
+            }
+
+            try {
+                setStatus('Loading data visualization...');
+
+                await customElements.whenDefined(DONUT_TAG);
+
+                // Wait until the tab is laid out before creating the chart.
+                await nextFrames();
+
+                ui.donutHost.replaceChildren();
+
+                const fragment = ui.donutTemplate.content.cloneNode(true);
+
+                ui.donutHost.appendChild(fragment);
+
+                await nextFrames();
+
+                state.chartCreated = true;
+
+                setStatus('Data visualization loaded.', 'success');
+
+            } catch (error) {
+                console.error('Unable to load Data Visualization:', error);
+
+                state.chartCreated = false;
+
+                setStatus('Unable to load data visualization: ' + errorMessage(error, 'Unknown error'), 'error');
+            }
+        }
+
+
+        /*
+         * ==================================================
+         * INTERCEPT CATALOG BROWSE ITEM LINKS (fallback)
+         * ==================================================
+         * If an item tile is a real link carrying a sys_id, stop the
+         * full-page navigation and route in-page instead.
+         */
+
+        function findSysIdInPath(path, boundary) {
+            for (const node of path) {
+                if (node === boundary) {
+                    break;
+                }
+
+                if (!(node instanceof Element)) {
+                    continue;
+                }
+
+                const candidates = [
+                    node.getAttribute('href'),
+                    node.getAttribute('data-sys-id'),
+                    node.getAttribute('sys-id')
+                ].filter(Boolean);
+
+                for (const value of candidates) {
+                    const text = String(value);
+                    const match =
+                        text.match(/(?:sys_id|sysparm_id|sys-id)=([0-9a-f]{32})/i) ||
+                        text.match(/^([0-9a-f]{32})$/i);
+
+                    if (match) {
+                        return match[1];
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        ui.catalogBrowseElement.addEventListener('click', function (event) {
+            const sysId = findSysIdInPath(event.composedPath(), ui.catalogBrowseElement);
+
+            if (!sysId) {
+                return;
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            navigate('/catalog/item/' + sysId);
+        }, true);
+
+
+        /*
+         * ==================================================
+         * LOGIN
+         * ==================================================
+         */
+
+        async function loginToServiceNow() {
+
+            if (state.loginInProgress) {
+                return;
+            }
+
+            if (!state.initialized) {
+                setStatus('Web Embeddables is not initialized yet.', 'warning');
+                return;
+            }
+
+            if (state.loggedIn) {
+                setStatus('ServiceNow is already authenticated.');
+                return;
+            }
+
+            try {
+                state.loginInProgress = true;
+                updateAuthUI();
+
+                setStatus('Authenticating...');
+
+                await login();
+
+                state.loggedIn = true;
+
+                setStatus('Login succeeded. Loading components...');
+
+                await loadComponents();
+
+                safeSessionSet(AUTO_LOGIN_KEY, '1');
+
+                setStatus('Connected to ServiceNow. Components loaded.', 'success');
+
+            } catch (error) {
+                state.loggedIn = false;
+                safeSessionRemove(AUTO_LOGIN_KEY);
+
+                console.error('ServiceNow login failed:', error);
+
+                setStatus('Login failed: ' + errorMessage(error, 'Authentication failed'), 'error');
+
+            } finally {
+                state.loginInProgress = false;
+                updateAuthUI();
+            }
+
+            // Re-render the current route (deep-linked item, case or chart).
+            if (isComponentsReady()) {
+                await renderRoute();
+            }
+        }
+
+
+        /*
+         * ==================================================
+         * LOGOUT
+         * ==================================================
+         */
+
+        async function logoutFromServiceNow() {
+
+            if (!state.loggedIn) {
+                setStatus('No active ServiceNow session.');
+                return;
+            }
+
+            try {
+                ui.logoutButton.disabled = true;
+
+                setStatus('Logging out...');
+
+                await logout();
+
+                safeSessionRemove(AUTO_LOGIN_KEY);
+
+                state.loggedIn = false;
+                state.componentsLoaded = false;
+
+                // Logout intentionally resets the page so all components are cleared.
+                history.replaceState(null, '', '#/');
+                window.location.reload();
+
+            } catch (error) {
+                console.error('ServiceNow logout failed:', error);
+
+                setStatus('Logout failed: ' + errorMessage(error, 'Unknown error'), 'error');
+
+                ui.logoutButton.disabled = false;
+            }
+        }
+
+
+        /*
+         * ==================================================
+         * ROUTER
+         * ==================================================
+         */
+
+        function parseRoute() {
+            const raw = window.location.hash.replace(/^#\/?/, '');
+            let parts;
+
+            try {
+                parts = raw.split('/').filter(Boolean).map(decodeURIComponent);
+            } catch (e) {
+                return { key: 'not-found', params: {} };
+            }
+
+            if (parts.length === 0) {
+                return { key: 'home', params: {} };
+            }
+
+            if (parts[0] === 'catalog' && parts[1] === 'item' && parts.length <= 3) {
+                return { key: 'catalog', params: { itemSysId: (parts[2] || '').trim() } };
+            }
+
+            if (parts[0] === 'case' && parts.length <= 2) {
+                return { key: 'case-view', params: { caseSysId: (parts[1] || '').trim() } };
+            }
+
+            if (parts.length === 1 && Object.prototype.hasOwnProperty.call(ROUTES, parts[0])) {
+                return { key: parts[0], params: {} };
+            }
+
+            return { key: 'not-found', params: {} };
+        }
+
+        function navigate(path, replace = false) {
+            const target = '#' + path;
+
+            if (window.location.hash === target) {
+                renderRoute();
+                return;
+            }
+
+            if (replace) {
+                history.replaceState(null, '', target);
+                renderRoute();
+            } else {
+                window.location.hash = path;
+            }
+        }
+
+        async function renderRoute() {
+            const { key, params } = parseRoute();
+            const route = ROUTES[key] || NOT_FOUND_ROUTE;
+
+            $$('.view').forEach(function (view) {
+                view.classList.toggle('active', view.dataset.view === route.view);
+            });
+
+            $$('.tab').forEach(function (tab) {
+                const active = tab.dataset.tab === route.tab;
+                tab.classList.toggle('active', active);
+
+                if (active) {
+                    tab.setAttribute('aria-current', 'page');
+                } else {
+                    tab.removeAttribute('aria-current');
+                }
+            });
+
+            const isItemRoute = key === 'catalog' && params.itemSysId !== undefined;
+
+            document.title = (isItemRoute ? 'Catalog Item' : route.title) + ' | ServiceNow Web Embeddables';
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (key === 'catalog') {
+                if (isItemRoute) {
+                    if (!SYS_ID_PATTERN.test(params.itemSysId)) {
+                        setStatus('Invalid catalog item sys_id in URL.', 'error');
+                        navigate('/catalog', true);
+                        return;
+                    }
+
+                    setCatalogHeader('item', params.itemSysId);
+
+                    if (isComponentsReady()) {
+                        await openCatalogItem(params.itemSysId);
+                    } else {
+                        setStatus('Login to open catalog item ' + params.itemSysId + '.', 'warning');
+                    }
+                } else {
+                    showCatalogBrowse();
+                }
+            }
+
+            if (key === 'case-view') {
+                // #/case without an id opens the demo case.
+                if (!params.caseSysId) {
+                    navigate('/case/' + CONFIG.defaultCaseSysId, true);
+                    return;
+                }
+
+                await openCaseView(params.caseSysId);
+            }
+
+            if (key === 'data-visualization') {
+                await showDonutChart();
+            }
+
+            if (key === 'diagnostics') {
+                renderDiagnostics();
+            }
+        }
+
+
+        /*
+         * ==================================================
+         * DIAGNOSTICS
+         * ==================================================
+         */
+
+        function badge(ok, yes = 'Yes', no = 'No') {
+            const span = document.createElement('span');
+            span.className = 'badge ' + (ok ? 'ok' : 'no');
+            span.textContent = ok ? yes : no;
+            return span;
+        }
+
+        function renderDiagnostics() {
+            const rows = [
+                ['Instance base URL', CONFIG.baseURL],
+                ['Theme', CONFIG.theme],
+                ['Module', CONFIG.module],
+                ['Token endpoint', CONFIG.tokenEndpoint],
+                ['Initialized', badge(state.initialized)],
+                ['Authenticated', badge(state.loggedIn)],
+                ['Components loaded', badge(state.componentsLoaded)]
+            ];
+
+            EMBEDDABLE_TAGS.forEach(function (tag) {
+                rows.push([tag, badge(Boolean(customElements.get(tag)), 'Registered', 'Not registered')]);
+            });
+
+            rows.push(['Current catalog item', state.currentItemSysId || '-']);
+            rows.push(['Current case', state.currentCaseSysId || '-']);
+            rows.push(['Donut chart created', badge(state.chartCreated)]);
+
+            const fragment = document.createDocumentFragment();
+
+            rows.forEach(function (row) {
+                const tr = document.createElement('tr');
+                const th = document.createElement('th');
+                const td = document.createElement('td');
+
+                th.scope = 'row';
+                th.textContent = row[0];
+
+                if (row[1] instanceof Node) {
+                    td.appendChild(row[1]);
+                } else {
+                    td.textContent = row[1];
+                }
+
+                tr.append(th, td);
+                fragment.appendChild(tr);
+            });
+
+            ui.diagTable.replaceChildren(fragment);
+        }
+
+
+        /*
+         * ==================================================
+         * EVENTS
+         * ==================================================
+         */
+
+        ui.loginButtons.forEach(function (button) {
+            button.addEventListener('click', loginToServiceNow);
+        });
+
+        ui.logoutButton.addEventListener('click', logoutFromServiceNow);
+
+        ui.backToCatalogButton.addEventListener('click', function () {
+            navigate('/catalog');
+        });
+
+        ui.openDefaultItemButton.addEventListener('click', function () {
+            navigate('/catalog/item/' + CONFIG.defaultCatalogItemSysId);
+        });
+
+        ui.openDefaultCaseButton.addEventListener('click', function () {
+            navigate('/case/' + CONFIG.defaultCaseSysId);
+        });
+
+        ui.reloadChartButton.addEventListener('click', function () {
+            showDonutChart(true);
+        });
+
+        function bindSysIdForm(form, input, errorEl, buildPath) {
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+
+                const value = input.value.trim();
+
+                if (!SYS_ID_PATTERN.test(value)) {
+                    input.setAttribute('aria-invalid', 'true');
+                    errorEl.textContent = 'Enter a valid 32-character hexadecimal sys_id.';
+                    return;
+                }
+
+                input.removeAttribute('aria-invalid');
+                errorEl.textContent = '';
+
+                navigate(buildPath(value.toLowerCase()));
+            });
+
+            input.addEventListener('input', function () {
+                input.removeAttribute('aria-invalid');
+                errorEl.textContent = '';
+            });
+        }
+
+        bindSysIdForm(ui.openItemForm, ui.itemSysIdInput, ui.itemSysIdError, function (id) {
+            return '/catalog/item/' + id;
+        });
+
+        bindSysIdForm(ui.openCaseForm, ui.caseSysIdInput, ui.caseSysIdError, function (id) {
+            return '/case/' + id;
+        });
+
+        // Case Form confirmation buttons use the same routing.
+        if (ui.caseFormElement) {
+            attachFormButtonHandlers(ui.caseFormElement);
+        }
+
+        // Catalog Browse tile -> Catalog Item (component + document, in case
+        // the event is not composed; the duplicate guard prevents double handling).
+        ui.catalogBrowseElement.addEventListener(CATALOG_ITEM_SELECTED_EVENT, handleCatalogItemSelected);
+        document.addEventListener(CATALOG_ITEM_SELECTED_EVENT, handleCatalogItemSelected);
+
+        // Case List number -> Case Details.
+        CASE_LIST_LINK_EVENTS.forEach(function (eventName) {
+            if (ui.caseListElement) {
+                ui.caseListElement.addEventListener(eventName, handleCaseListLink);
+            }
+            document.addEventListener(eventName, handleCaseListLink);
+        });
+
+        ui.refreshDiagButton.addEventListener('click', renderDiagnostics);
+
+        ui.clearLogButton.addEventListener('click', function () {
+            state.log = [];
+            renderLog();
+        });
+
+        window.addEventListener('hashchange', function () {
+            renderRoute();
+        });
+
+
+        /*
+         * ==================================================
+         * STARTUP
+         * ==================================================
+         */
+
+        ui.footerInstance.textContent = 'Instance: ' + CONFIG.baseURL.replace(/^https?:\/\//, '');
+
+        if (!window.location.hash) {
+            history.replaceState(null, '', '#/');
+        }
+
+        renderLog();
+        updateAuthUI();
+        await renderRoute();
+
+        try {
+            await initializeWebEmbeddables();
+            updateAuthUI();
+
+            // Restore session after a manual browser refresh in the same tab.
+            if (safeSessionGet(AUTO_LOGIN_KEY) === '1') {
+                setStatus('Restoring previous session...');
+                await loginToServiceNow();
+            }
+
+        } catch (error) {
+            console.error('Initialization failed:', error);
+
+            state.initError = error;
+
+            setStatus('Initialization failed: ' + errorMessage(error, 'Unknown error'), 'error');
+
+            updateAuthUI();
+        }
+
+    </script>
+
+</body>
+
+</html>
