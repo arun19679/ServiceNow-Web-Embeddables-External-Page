@@ -1089,7 +1089,7 @@
             baseURL: 'https://webembeddables-core.ensono.com',
             theme: 'fad87d2ca304121029a4d1aed31e610f',
             module: '591800ffc1243610f87714367ed47c6a',
-            tokenEndpoint: '/api/token',
+            tokenEndpoint: 'https://crispy-engine-7v57x9wj7r5gcrwr6-3000.app.github.dev/api/token',
             pageName: 'ServiceNow Web Embeddables Demo',
             defaultCatalogItemSysId: '3a32d2e71b94b210890065b3b24bcbaa',
             defaultCaseSysId: '91775260cf78df50629ab02c4d851cf9'
@@ -1417,7 +1417,7 @@
 
             const response = await fetch(CONFIG.tokenEndpoint, {
                 method: 'GET',
-                credentials: 'same-origin',
+                credentials: 'omit',
                 cache: 'no-store',
                 headers: { Accept: 'application/json' }
             });
